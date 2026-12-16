@@ -80,7 +80,7 @@ def create_app(test_config=None):
     # uniquement par la visibilité des liens de navigation.
     @app.before_request
     def enforce_module_permissions():
-        if not current_user.is_authenticated or request.endpoint in {None, "auth.login", "auth.logout", "main.home", "health", "main.patient_portal_login", "main.patient_portal_activate", "main.patient_portal_home", "main.patient_portal_change_request", "main.patient_portal_logout"}:
+        if not current_user.is_authenticated or request.endpoint in {None, "auth.login", "auth.logout", "auth.change_password", "main.home", "health", "main.patient_portal_login", "main.patient_portal_activate", "main.patient_portal_home", "main.patient_portal_change_request", "main.patient_portal_logout"}:
             return None
         endpoint = request.endpoint
         required = None
