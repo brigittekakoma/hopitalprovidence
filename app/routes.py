@@ -1271,6 +1271,8 @@ def reception_triage(visit_id):
         if temperature is not None and temperature > 50: raise ValueError
         if oxygen is not None and oxygen > 100: raise ValueError
         pain=optional_int("pain_score",0,10)
+        selected_priority=request.form.get("priority", visit.priority).strip().upper()
+        if selected_priority not in {"NORMALE", "URGENTE", "CRITIQUE"}: raise ValueError
         row=TriageAssessment(visit_id=visit.id, temperature_c=temperature, systolic_mmhg=optional_int("systolic_mmhg"),
             diastolic_mmhg=optional_int("diastolic_mmhg"), pulse_bpm=optional_int("pulse_bpm"),
             respiratory_rate=optional_int("respiratory_rate"), oxygen_percent=oxygen,
@@ -1278,7 +1280,8 @@ def reception_triage(visit_id):
             danger_signs=request.form.get("danger_signs", "").strip() or None,
             observations=request.form.get("observations", "").strip() or None, assessed_by=current_user.id)
         db.session.add(row); visit.status="TRIE"
-        if row.danger_signs: visit.priority="URGENTE" if visit.priority == "NORMALE" else visit.priority
+        visit.priority=selected_priority
+        if row.danger_signs and visit.priority == "NORMALE": visit.priority="URGENTE"
         db.session.add(AuditLog(user_id=current_user.id, action="TRIAGE", entity="Accueil", entity_id=str(visit.id), details="Constantes et observations de triage enregistrées"))
         db.session.commit(); flash("Triage enregistré.", "success")
     except (ValueError, InvalidOperation, TypeError):
