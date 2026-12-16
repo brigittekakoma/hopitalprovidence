@@ -178,7 +178,7 @@ def create_app(test_config=None):
             # et ne modifie/supprime aucune table ou donnée existante.
             db.create_all()
             click.echo(f"Schéma vérifié et complété : {len(inspect(db.engine).get_table_names())} tables.")
-            from .models import Permission, Role
+            from .models import Permission, Role, User
             from .routes import PERMISSION_CATALOG
             for code, description in PERMISSION_CATALOG.items():
                 permission = Permission.query.filter_by(code=code).first()
@@ -192,6 +192,30 @@ def create_app(test_config=None):
             role.permissions = Permission.query.all()
             db.session.commit()
             click.echo("Catalogue des permissions et rôle super_admin initialisés.")
+
+            # Bootstrap du compte administrateur dans le même pré-déploiement.
+            # Les variables sont temporaires et seront vidées après la création.
+            username = (os.getenv("BOOTSTRAP_ADMIN_USERNAME") or "").strip().lower()
+            password = os.getenv("BOOTSTRAP_ADMIN_PASSWORD") or ""
+            full_name = (os.getenv("BOOTSTRAP_ADMIN_NAME") or "Administrateur principal").strip()
+            if username and password:
+                if len(password) < 20:
+                    raise click.ClickException("Le mot de passe temporaire administrateur doit contenir au moins 20 caractères.")
+                user = User.query.filter_by(username=username).first()
+                created = user is None
+                if user is None:
+                    user = User(username=username, full_name=full_name, active=True)
+                user.full_name = full_name
+                user.active = True
+                user.set_password(password)
+                user.must_change_password = True
+                if role not in user.roles:
+                    user.roles.append(role)
+                db.session.add(user)
+                db.session.commit()
+                click.echo("Compte administrateur " + ("créé" if created else "réinitialisé") + " avec changement obligatoire du mot de passe.")
+            else:
+                click.echo("Aucun compte bootstrap demandé : variables temporaires absentes.")
 
     @app.cli.command("bootstrap-admin")
     def bootstrap_admin():
