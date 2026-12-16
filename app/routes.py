@@ -1339,10 +1339,10 @@ def staff_new():
         if errors:
             for error in errors: flash(error,"danger")
             return render_template("admin/staff_form.html", roles=roles, form=request.form)
-        user=User(username=username,full_name=full_name,active=True); user.set_password(password); user.roles=selected
+        user=User(username=username,full_name=full_name,active=True,must_change_password=True); user.set_password(password); user.roles=selected
         db.session.add(user); db.session.flush()
         db.session.add(AuditLog(user_id=current_user.id,action="CREATION_COMPTE",entity="Utilisateur",entity_id=str(user.id),details=f"Création du compte {username} et attribution des rôles"))
-        db.session.commit(); flash("Compte utilisateur créé. Remettez les identifiants au titulaire par un canal sécurisé.","success")
+        db.session.commit(); flash(f"Compte créé. Mot de passe temporaire à remettre directement et confidentiellement à {username} : {password}. Il devra être changé dès sa première connexion.","success")
         return redirect(url_for("main.staff_admin"))
     return render_template("admin/staff_form.html", roles=roles, form={})
 
@@ -1371,7 +1371,7 @@ def staff_edit(user_id):
             new_password=request.form.get("new_password","")
             if new_password:
                 if len(new_password)<12: flash("Le nouveau mot de passe doit contenir au moins 12 caractères.","danger"); return render_template("admin/staff_form.html",roles=roles,form=request.form,user=user)
-                user.set_password(new_password)
+                user.set_password(new_password); user.must_change_password=True
             db.session.add(AuditLog(user_id=current_user.id,action="MODIFICATION_COMPTE",entity="Utilisateur",entity_id=str(user.id),details="Modification du compte et de ses rôles"))
             db.session.commit(); flash("Compte mis à jour.","success"); return redirect(url_for("main.staff_admin"))
     form={"full_name":user.full_name,"active":"1" if user.active else "0","role_ids":[str(r.id) for r in user.roles]}
