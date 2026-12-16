@@ -163,10 +163,10 @@ def create_app(test_config=None):
                         "Base déjà non vide mais schéma incomplet. Aucune modification automatique : "
                         + ", ".join(sorted(missing))
                     )
-                click.echo("Base déjà initialisée : aucune modification du schéma.")
-                return
+            # create_all est additif : il crée uniquement les tables déclarées manquantes
+            # et ne modifie/supprime aucune table ou donnée existante.
             db.create_all()
-            click.echo(f"Schéma initial créé : {len(inspect(db.engine).get_table_names())} tables.")
+            click.echo(f"Schéma vérifié et complété : {len(inspect(db.engine).get_table_names())} tables.")
             from .models import Permission, Role
             from .routes import PERMISSION_CATALOG
             for code, description in PERMISSION_CATALOG.items():
