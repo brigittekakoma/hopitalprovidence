@@ -403,3 +403,61 @@ img, svg, video {
   .portal { padding: 10px 9px 20px; }
   .portal-head, .portal-card { padding: 14px; }
 }
+
+/* Connexion : écran autonome, séparé de la navigation métier */
+.auth-shell .main {
+  margin-left: 0 !important;
+  min-height: 100vh;
+}
+.auth-shell .topbar {
+  min-height: 82px;
+  height: auto;
+  padding: 12px clamp(18px, 5vw, 64px);
+}
+.auth-shell .content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: clamp(22px, 4vw, 46px);
+  flex: 1 0 auto;
+}
+.auth-shell .lp-login-wrap {
+  width: 100%;
+  padding: 0;
+}
+.auth-shell .lp-login-card {
+  width: min(100%, 520px);
+}
+.auth-shell .public-nav {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+.auth-shell .public-nav a {
+  color: #176b5d;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+@media (max-width: 760px) {
+  .auth-shell .content {
+    align-items: flex-start;
+    padding: 22px 12px 30px;
+  }
+  .auth-shell .lp-login-wrap {
+    padding: 0;
+  }
+  .auth-shell .topbar-brand strong {
+    font-size: 14px;
+  }
+  .auth-shell .public-nav {
+    width: auto;
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+  .auth-shell .public-nav a {
+    font-size: 11px;
+  }
+}
