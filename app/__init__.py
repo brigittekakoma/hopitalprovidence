@@ -167,7 +167,20 @@ def create_app(test_config=None):
                 return
             db.create_all()
             click.echo(f"Schéma initial créé : {len(inspect(db.engine).get_table_names())} tables.")
-            init_access()
+            from .models import Permission, Role
+            from .routes import PERMISSION_CATALOG
+            for code, description in PERMISSION_CATALOG.items():
+                permission = Permission.query.filter_by(code=code).first()
+                if permission is None:
+                    db.session.add(Permission(code=code, description=description))
+            db.session.flush()
+            role = Role.query.filter_by(name="super_admin").first()
+            if role is None:
+                role = Role(name="super_admin")
+                db.session.add(role)
+            role.permissions = Permission.query.all()
+            db.session.commit()
+            click.echo("Catalogue des permissions et rôle super_admin initialisés.")
 
     @app.cli.command("bootstrap-admin")
     def bootstrap_admin():
