@@ -76,6 +76,17 @@ def create_app(test_config=None):
                     with db.engine.begin() as connection:
                         connection.execute(text(f'ALTER TABLE "{table_name}" ADD COLUMN photo_path VARCHAR(255)'))
 
+    # Migration additive: marquer les mots de passe temporaires à remplacer.
+    with app.app_context():
+        if "users" in set(inspect(db.engine).get_table_names()):
+            user_columns = {column["name"] for column in inspect(db.engine).get_columns("users")}
+            if "must_change_password" not in user_columns:
+                with db.engine.begin() as connection:
+                    if db.engine.dialect.name == "postgresql":
+                        connection.execute(text('ALTER TABLE "users" ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE'))
+                    elif db.engine.dialect.name == "sqlite":
+                        connection.execute(text('ALTER TABLE "users" ADD COLUMN must_change_password BOOLEAN NOT NULL DEFAULT 0'))
+
     # Contrôle serveur des accès par module : les écrans ne sont pas protégés
     # uniquement par la visibilité des liens de navigation.
     @app.before_request
