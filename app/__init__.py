@@ -206,18 +206,24 @@ def create_app(test_config=None):
             return
         if len(password) < 20:
             raise click.ClickException("Le mot de passe temporaire doit contenir au moins 20 caractères.")
-        if User.query.filter_by(username=username).first():
-            click.echo("Le compte administrateur initial existe déjà : aucune modification.")
-            return
         role = Role.query.filter_by(name="super_admin").first()
         if role is None:
             raise click.ClickException("Le rôle super_admin est absent. Vérifiez l'initialisation des accès.")
-        user = User(username=username, full_name=full_name, active=True)
+        user = User.query.filter_by(username=username).first()
+        created = user is None
+        if user is None:
+            user = User(username=username, full_name=full_name, active=True)
+        # Réinitialisation idempotente et contrôlée : l'identifiant demandé reçoit
+        # un secret temporaire individuel, puis doit le changer à sa première connexion.
+        user.full_name = full_name
+        user.active = True
         user.set_password(password)
-        user.roles = [role]
+        user.must_change_password = True
+        if role not in user.roles:
+            user.roles.append(role)
         db.session.add(user)
         db.session.commit()
-        click.echo("Compte administrateur initial créé. Supprimez immédiatement les variables temporaires du service.")
+        click.echo("Compte administrateur initial " + ("créé" if created else "réinitialisé") + " avec rôle super_admin et changement de mot de passe obligatoire. Retirez les variables temporaires après cette exécution.")
 
     @app.cli.command("init-access")
     def init_access():
