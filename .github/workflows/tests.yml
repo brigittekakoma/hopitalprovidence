@@ -24,4 +24,4 @@ jobs:
       - name: Vérifier la syntaxe Python
         run: python -m compileall -q app wsgi.py
       - name: Exécuter les tests de contrat
-        run: pytest -q
+        run: PYTHONPATH=. pytest -q
