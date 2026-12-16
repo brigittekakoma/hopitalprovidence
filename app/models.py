@@ -8,7 +8,7 @@ class User(UserMixin,db.Model):
     __tablename__="users"
     id=db.Column(db.Integer,primary_key=True); username=db.Column(db.String(80),unique=True,nullable=False)
     full_name=db.Column(db.String(160),nullable=False); password_hash=db.Column(db.String(255),nullable=False)
-    active=db.Column(db.Boolean,default=True,nullable=False); created_at=db.Column(db.DateTime,default=datetime.utcnow)
+    active=db.Column(db.Boolean,default=True,nullable=False); must_change_password=db.Column(db.Boolean,default=False,nullable=False); created_at=db.Column(db.DateTime,default=datetime.utcnow)
     roles=db.relationship("Role",secondary=user_roles,back_populates="users")
     def set_password(self,p): self.password_hash=generate_password_hash(p)
     def check_password(self,p): return check_password_hash(self.password_hash,p)
