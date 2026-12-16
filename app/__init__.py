@@ -87,6 +87,15 @@ def create_app(test_config=None):
                     elif db.engine.dialect.name == "sqlite":
                         connection.execute(text('ALTER TABLE "users" ADD COLUMN must_change_password BOOLEAN NOT NULL DEFAULT 0'))
 
+    # Bloquer tout l'espace professionnel tant que le mot de passe temporaire
+    # n'a pas été remplacé, même si l'utilisateur tente d'ouvrir une URL directe.
+    @app.before_request
+    def require_password_change():
+        if current_user.is_authenticated and getattr(current_user, "must_change_password", False):
+            if request.endpoint not in {"auth.change_password", "auth.logout", "static"}:
+                return redirect(url_for("auth.change_password"))
+        return None
+
     # Contrôle serveur des accès par module : les écrans ne sont pas protégés
     # uniquement par la visibilité des liens de navigation.
     @app.before_request
