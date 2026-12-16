@@ -150,6 +150,51 @@ def create_app(test_config=None):
                 db.session.commit()
         click.echo(f"Rappels envoyés: {sent}; échecs: {failed}; ignorés: {skipped}" + (" (simulation)" if dry_run else ""))
 
+    @app.cli.command("init-db")
+    def init_db():
+        """Initialise le schéma uniquement si la base ne contient encore aucune table applicative."""
+        with app.app_context():
+            existing_tables = set(inspect(db.engine).get_table_names())
+            if existing_tables:
+                required = {"users", "patients", "invoices", "appointments"}
+                missing = required - existing_tables
+                if missing:
+                    raise click.ClickException(
+                        "Base déjà non vide mais schéma incomplet. Aucune modification automatique : "
+                        + ", ".join(sorted(missing))
+                    )
+                click.echo("Base déjà initialisée : aucune modification du schéma.")
+                return
+            db.create_all()
+            click.echo(f"Schéma initial créé : {len(inspect(db.engine).get_table_names())} tables.")
+            init_access()
+
+    @app.cli.command("bootstrap-admin")
+    def bootstrap_admin():
+        """Crée le premier administrateur à partir de variables temporaires de déploiement."""
+        from werkzeug.security import generate_password_hash
+        from .models import User, Role
+        username = (os.getenv("BOOTSTRAP_ADMIN_USERNAME") or "").strip().lower()
+        password = os.getenv("BOOTSTRAP_ADMIN_PASSWORD") or ""
+        full_name = (os.getenv("BOOTSTRAP_ADMIN_NAME") or "Administrateur principal").strip()
+        if not username or not password:
+            click.echo("Initialisation du compte administrateur ignorée : variables temporaires absentes.")
+            return
+        if len(password) < 20:
+            raise click.ClickException("Le mot de passe temporaire doit contenir au moins 20 caractères.")
+        if User.query.filter_by(username=username).first():
+            click.echo("Le compte administrateur initial existe déjà : aucune modification.")
+            return
+        role = Role.query.filter_by(name="super_admin").first()
+        if role is None:
+            raise click.ClickException("Le rôle super_admin est absent. Vérifiez l'initialisation des accès.")
+        user = User(username=username, full_name=full_name, active=True)
+        user.set_password(password)
+        user.roles = [role]
+        db.session.add(user)
+        db.session.commit()
+        click.echo("Compte administrateur initial créé. Supprimez immédiatement les variables temporaires du service.")
+
     @app.cli.command("init-access")
     def init_access():
         """Initialise le catalogue des permissions et le rôle super_admin."""
