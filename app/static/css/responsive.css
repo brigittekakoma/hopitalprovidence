@@ -379,3 +379,27 @@ img, svg, video {
     transition: none !important;
   }
 }
+
+/* Espace patient, indépendant du gabarit professionnel */
+.portal { width: min(100% - 24px, 980px); }
+.portal-head { overflow-wrap: anywhere; }
+.portal-card { min-width: 0; }
+.portal input, .portal select, .portal textarea {
+  width: 100%; min-width: 0; max-width: 100%; font: inherit;
+}
+.portal form { min-width: 0; }
+@media (max-width: 760px) {
+  .portal { width: 100%; max-width: 100%; margin: 0 auto; padding: 14px 12px 24px; }
+  .portal-head { padding: 19px 17px; border-radius: 14px; }
+  .portal-head h1 { font-size: clamp(1.35rem, 6vw, 1.8rem); line-height: 1.2; }
+  .portal-card { padding: 16px; margin: 12px 0; border-radius: 13px; }
+  .portal input, .portal select, .portal textarea {
+    min-height: 46px; padding: 11px 12px; font-size: 16px;
+  }
+  .portal .btn { min-height: 46px; max-width: 100%; white-space: normal; }
+  .portal table { display: block; max-width: 100%; overflow-x: auto; }
+}
+@media (max-width: 420px) {
+  .portal { padding: 10px 9px 20px; }
+  .portal-head, .portal-card { padding: 14px; }
+}
