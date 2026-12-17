@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from uuid import uuid4
 from decimal import Decimal, InvalidOperation
-from flask import Blueprint, render_template, request, redirect, url_for, flash, make_response, send_file, jsonify, session, current_app, abort
+from flask import Blueprint, render_template, request, redirect, url_for, flash, make_response, send_file, jsonify, session, current_app, abort, send_from_directory
 from flask_login import login_required, current_user
 from sqlalchemy import or_, func
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -1619,32 +1619,77 @@ def payroll_status(payroll_id):
         record.status=status; db.session.add(AuditLog(user_id=current_user.id, action="STATUT_"+status, entity="Paie", entity_id=str(record.id), details="Changement du statut du bulletin")); db.session.commit(); flash("Statut du bulletin mis à jour.", "success")
     return redirect(url_for("main.payroll_slip", payroll_id=record.id))
 
+def _carousel_upload():
+    upload=request.files.get("image")
+    if not upload or not upload.filename: return None
+    try:
+        upload.stream.seek(0); image=Image.open(upload.stream)
+        if image.format not in {"JPEG","PNG","WEBP"}: raise ValueError("Format non accepté. Choisissez JPG, PNG ou WEBP.")
+        image.verify(); upload.stream.seek(0)
+        image=ImageOps.exif_transpose(Image.open(upload.stream)).convert("RGB"); image.thumbnail((2200,1400))
+        folder=Path(current_app.config["UPLOAD_FOLDER"])/"carousel"; folder.mkdir(parents=True,exist_ok=True)
+        filename=f"slide-{uuid4().hex}.jpg"; image.save(folder/filename,format="JPEG",quality=88,optimize=True)
+        return f"/administration/carrousel/media/{filename}"
+    except (UnidentifiedImageError,OSError):
+        raise ValueError("La photo est illisible. Sélectionnez une image JPG, PNG ou WEBP.")
+
+@bp.get("/administration/carrousel/media/<path:filename>")
+def carousel_media(filename):
+    from werkzeug.utils import safe_join
+    folder=Path(current_app.config["UPLOAD_FOLDER"])/"carousel"; path=safe_join(str(folder),filename)
+    if not path or not Path(path).is_file(): abort(404)
+    return send_from_directory(folder,filename,max_age=86400)
+
 @bp.get("/administration/carrousel")
 @login_required
 def carousel_admin():
-    if not user_has_permission(current_user, "settings.manage"):
-        flash("Accès aux paramètres non autorisé.", "danger"); return redirect(url_for("main.dashboard"))
-    slides=HomeSlide.query.order_by(HomeSlide.position, HomeSlide.id).all()
-    return render_template("admin/carousel.html", slides=slides)
+    if not user_has_permission(current_user,"settings.manage"):
+        flash("Accès aux paramètres non autorisé.","danger"); return redirect(url_for("main.dashboard"))
+    slides=HomeSlide.query.order_by(HomeSlide.position,HomeSlide.id).all()
+    return render_template("admin/carousel.html",slides=slides)
 
 @bp.post("/administration/carrousel/nouveau")
 @login_required
 def carousel_new():
-    if not user_has_permission(current_user, "settings.manage"):
-        flash("Accès aux paramètres non autorisé.", "danger"); return redirect(url_for("main.dashboard"))
-    f=request.form; title=f.get("title", "").strip()
-    if not title: flash("Le titre est obligatoire.", "danger")
-    else:
-        slide=HomeSlide(title=title, subtitle=f.get("subtitle") or None, image_url=f.get("image_url") or None, button_label=f.get("button_label") or "Accéder à la plateforme", button_url=f.get("button_url") or "/connexion", position=int(f.get("position") or 0), active=bool(f.get("active")))
-        db.session.add(slide); db.session.commit(); flash("Diapositive ajoutée.", "success")
-    return redirect(url_for("main.carousel_admin"))
+    if not user_has_permission(current_user,"settings.manage"):
+        flash("Accès aux paramètres non autorisé.","danger"); return redirect(url_for("main.dashboard"))
+    f=request.form; title=f.get("title","").strip()
+    if not title: flash("Le titre est obligatoire.","danger"); return redirect(url_for("main.carousel_admin"))
+    try: image_url=_carousel_upload()
+    except ValueError as exc: flash(str(exc),"danger"); return redirect(url_for("main.carousel_admin"))
+    slide=HomeSlide(title=title,subtitle=f.get("subtitle") or None,image_url=image_url,button_label=f.get("button_label") or "Découvrir",button_url=f.get("button_url") or "",position=int(f.get("position") or 0),active=bool(f.get("active")))
+    db.session.add(slide); db.session.add(AuditLog(user_id=current_user.id,action="CREATION",entity="Carrousel",details=f"Ajout de la diapositive : {title}")); db.session.commit()
+    flash("Diapositive ajoutée.","success"); return redirect(url_for("main.carousel_admin"))
 
 @bp.post("/administration/carrousel/<int:slide_id>/modifier")
 @login_required
 def carousel_edit(slide_id):
-    if not user_has_permission(current_user, "settings.manage"):
-        flash("Accès aux paramètres non autorisé.", "danger"); return redirect(url_for("main.dashboard"))
-    slide=db.get_or_404(HomeSlide, slide_id); f=request.form; slide.title=f.get("title", "").strip(); slide.subtitle=f.get("subtitle") or None; slide.image_url=f.get("image_url") or None; slide.button_label=f.get("button_label") or "En savoir plus"; slide.button_url=f.get("button_url") or "/connexion"; slide.position=int(f.get("position") or 0); slide.active=bool(f.get("active")); db.session.commit(); flash("Diapositive modifiée.", "success"); return redirect(url_for("main.carousel_admin"))
+    if not user_has_permission(current_user,"settings.manage"):
+        flash("Accès aux paramètres non autorisé.","danger"); return redirect(url_for("main.dashboard"))
+    slide=db.get_or_404(HomeSlide,slide_id); f=request.form; title=f.get("title","").strip()
+    if not title: flash("Le titre est obligatoire.","danger"); return redirect(url_for("main.carousel_admin"))
+    try: image_url=_carousel_upload()
+    except ValueError as exc: flash(str(exc),"danger"); return redirect(url_for("main.carousel_admin"))
+    if image_url:
+        old=slide.image_url or ""
+        if old.startswith("/administration/carrousel/media/"):
+            (Path(current_app.config["UPLOAD_FOLDER"])/"carousel"/old.rsplit("/",1)[-1]).unlink(missing_ok=True)
+        slide.image_url=image_url
+    slide.title=title; slide.subtitle=f.get("subtitle") or None; slide.button_label=f.get("button_label") or "Découvrir"
+    slide.button_url=f.get("button_url") or ""; slide.position=int(f.get("position") or 0); slide.active=bool(f.get("active"))
+    db.session.add(AuditLog(user_id=current_user.id,action="MODIFICATION",entity="Carrousel",entity_id=str(slide.id),details=f"Modification de la diapositive : {title}"))
+    db.session.commit(); flash("Diapositive modifiée.","success"); return redirect(url_for("main.carousel_admin"))
+
+@bp.post("/administration/carrousel/<int:slide_id>/supprimer")
+@login_required
+def carousel_delete(slide_id):
+    if not user_has_permission(current_user,"settings.manage"):
+        flash("Accès aux paramètres non autorisé.","danger"); return redirect(url_for("main.dashboard"))
+    slide=db.get_or_404(HomeSlide,slide_id)
+    if slide.image_url and slide.image_url.startswith("/administration/carrousel/media/"):
+        (Path(current_app.config["UPLOAD_FOLDER"])/"carousel"/slide.image_url.rsplit("/",1)[-1]).unlink(missing_ok=True)
+    db.session.add(AuditLog(user_id=current_user.id,action="SUPPRESSION",entity="Carrousel",entity_id=str(slide.id),details=f"Suppression de la diapositive : {slide.title}"))
+    db.session.delete(slide); db.session.commit(); flash("Diapositive supprimée.","success"); return redirect(url_for("main.carousel_admin"))
 
 
 # --- Rapports de gestion fondés sur les données enregistrées ---
