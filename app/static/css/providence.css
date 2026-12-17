@@ -275,3 +275,12 @@ td{color:#29463f}
 @keyframes lp-orbit-arrive{0%{transform:scale(.12);opacity:0}65%{opacity:1}100%{transform:scale(1);opacity:.75}}
 @keyframes lp-loader-progress{0%{transform:translateX(-110%)}100%{transform:translateX(250%)}}
 @media(prefers-reduced-motion:reduce){.lp-loader-logo,.lp-loader-visible .lp-loader-logo,.lp-loader-visible .lp-loader-orbit-one,.lp-loader-visible .lp-loader-orbit-two,.lp-loader-fill{animation:none!important;transform:none!important;opacity:1!important}}
+
+/* Carrousel administrable */
+.lp-slide{position:relative;background-image:linear-gradient(90deg,rgba(8,35,32,.88),rgba(8,35,32,.5) 55%,rgba(8,35,32,.15)),var(--slide-image);background-position:center;background-size:cover}
+.lp-hero-content{position:relative;z-index:2;pointer-events:none}.lp-hero-content a,.lp-hero-content .btn{pointer-events:auto;position:relative;z-index:3}.lp-slide-click-area{position:absolute;inset:0;z-index:1}
+.carousel-admin-panel{margin-bottom:18px}.carousel-admin-form{padding:12px 0}.carousel-admin-form small{display:block;color:#73817e;font-weight:400;margin-top:5px;line-height:1.45}.carousel-admin-form input[type=file]{padding:9px;background:#f8fbf9}
+.carousel-preview-wrap{display:grid;gap:8px}.carousel-upload-preview{max-width:100%;width:min(460px,100%);max-height:230px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#f7faf8;padding:5px}
+.carousel-admin-item-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.carousel-admin-item-head>div{display:flex;gap:10px;align-items:center}.carousel-admin-item{display:grid;grid-template-columns:minmax(150px,240px) 1fr;gap:18px;align-items:start}.carousel-admin-thumb{min-height:130px;border-radius:12px;background:#f3f7f4;display:grid;place-items:center;overflow:hidden}.carousel-admin-thumb img{width:100%;height:160px;object-fit:cover}
+.check-field{display:flex!important;align-items:center;gap:9px}.check-field input{width:auto!important;min-height:0!important}.carousel-delete-form{display:flex;justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px;margin-top:12px}.btn-danger{background:#fff0ed;color:#a43c2b}
+@media(max-width:650px){.carousel-admin-item{grid-template-columns:1fr}.carousel-admin-thumb img{height:190px}.carousel-admin-item-head{align-items:flex-start;gap:8px;flex-direction:column}.lp-slide{background-position:center}}
